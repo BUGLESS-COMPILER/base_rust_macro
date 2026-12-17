@@ -1,4 +1,5 @@
 import subprocess
+from pathlib import Path
 
 # Check to make sure we are in the directory we expect
 # TODO: Make this better somehow
@@ -12,6 +13,10 @@ PASSES_FOLDER = {ADD_PASS_FOLDER}
 
 # Function to copy over pass
 def copy_file(src: str, dst: str):
+
+    # Safety check to make sure directory exists
+    subprocess.run(["mkdir", "-p", Path(dst).parent])
+
     subprocess.run(["cp", src, dst], text=True, check=True, capture_output=True)
 
 # Function to make file
@@ -97,23 +102,20 @@ def _drop_file_extension(file_name: str) -> str:
     return output
 
 # Generate the mod file for everything to import
-def build_mod(dst: str, build_passes: list[BuildPass], version: int):
+def build_mod(dst: str, build_passes: list[BuildPass]):
 
     # Get the passes so we know what to import
-    option_functions: list[str] = []
+    # option_functions: list[str] = []
+    output = ""
     for build_pass in build_passes:
-        option_functions.extend(ls(_get_directory_build(build_pass.pass_name, version)))
-
-        option_functions = [_drop_file_extension(value) for value in option_functions]
-
-    # String to format the rust mod file
-    output = """
-    pub mod add0 {
-
-    """
-    for option_function in option_functions:
-        output += f'pub mod {option_function};\n'
-    output += '\n}'
+        output += f"""
+        pub mod {build_pass.pass_name}{build_pass.version}
+        """
+        output += """{
+        pub mod """
+        output += build_pass.pass_name
+        output += """;
+        }"""
 
     make_file(dst, output)
 
@@ -136,6 +138,8 @@ def optimize(file_name: str):
     for passy in passes:
         build_pass(passy.pass_name, passy.version, passy.get_len_order_count()-1)
 
+    build_mod(f'{BUILD_DIR}mod.rs', passes)
+
     # Make sure it compiles in the loosest case
     assert can_compile(file_name), f'Should be able co compile when loosest'
 
@@ -149,9 +153,6 @@ def optimize(file_name: str):
             # If we can compile then quit searching
             if can_compile(file_name):
                 break
-
-        # NOTE: Add this back in if we decide to refactor
-        # build_mod(f'{BUILD_DIR}mod.rs', passes, order_count)
 
     print(f'{can_compile("main.rs")}')
 
