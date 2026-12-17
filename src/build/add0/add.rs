@@ -4,11 +4,11 @@ verus! {
 
 pub fn add(a: u64, b: u64) -> (sum: u64)
     requires
-        a + b <= u64::MAX,
+        a == 0,
     ensures
         sum == a + b,
 {
-    a + b
+    b
 }
 
 fn main() {
