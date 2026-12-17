@@ -20,8 +20,8 @@ PASS_DEDUPER: dict[str, set[int]] = dict()
 
 # Generate a pass
 def build_pass(pass_name: str, version: int):
-    src = PASSES_DIR+pass_name
-    dst = f'{BUILD_DIR}{pass_name}{version}'
+    src = f'{PASSES_DIR}{pass_name}/.'
+    dst = f'{BUILD_DIR}{pass_name}{version}/'
     copy_file(src, dst)
 
 BUILD_RUST_PASS = "BUILD_RUST_PASS"
