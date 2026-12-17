@@ -14,13 +14,27 @@ PASSES_FOLDER = {ADD_PASS_FOLDER}
 def copy_file(src: str, dst: str):
     subprocess.run(["cp", "-r", src, dst], text=True, check=True, capture_output=True)
 
+# Function to make file
+def make_file(dst: str, contents: str):
+    with open(dst, 'w') as file:
+        file.write(contents)
+
+# List the files
+def ls(src: str) -> list[str]:
+    assert len(src) > 0, f'cannot ls empty directoy'
+    files = subprocess.run(["ls", src], text=True, check=True, capture_output=True).stdout
+    return files.split()
+
 # Each pass needs to be unique
 #   This is a tracker to amke sure they are unique
 PASS_DEDUPER: dict[str, set[int]] = dict()
 
+def _get_directory_pass(pass_name: str) -> str:
+    return f'{PASSES_DIR}{pass_name}/'
+
 # Generate a pass
 def build_pass(pass_name: str, version: int):
-    src = f'{PASSES_DIR}{pass_name}/.'
+    src = f'{_get_directory_pass(pass_name)}.'
     dst = f'{BUILD_DIR}{pass_name}{version}/'
     copy_file(src, dst)
 
@@ -65,8 +79,38 @@ def scan_file(file_path: str):
 
     return output
 
+def _drop_file_extension(file_name: str) -> str:
+    assert '.' in file_name
+    output = file_name[:file_name.index('.')]
+    assert '.' not in output
+    return output
+
+# Generate the mod file for everything to import
+def build_mod(dst: str, build_passes: list[BuildPass]):
+
+    # Get the passes so we know what to import
+    option_functions: list[str] = []
+    for build_pass in build_passes:
+        option_functions.extend(ls(_get_directory_pass(build_pass.pass_name)))
+
+        option_functions = [_drop_file_extension(value) for value in option_functions]
+
+    # String to format the rust mod file
+    output = """
+    pub mod add0 {
+
+    """
+    for option_function in option_functions:
+        output += f'pub mod {option_function};\n'
+    output += '\n}'
+
+    make_file(dst, output)
+
 if __name__ == '__main__':
     passes = scan_file("main.rs")
 
     for passy in passes:
         build_pass(passy.pass_name, passy.version)
+
+    build_mod(f'{BUILD_DIR}mod.rs', passes)
+
