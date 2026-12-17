@@ -106,6 +106,14 @@ def build_mod(dst: str, build_passes: list[BuildPass]):
 
     make_file(dst, output)
 
+# Run the verus command to check if compilation works
+def can_compile(rust_file_with_extension: str) -> bool:
+    try:
+        subprocess.run(["verus", rust_file_with_extension], check=True)
+        return True
+    except:
+        return False
+
 if __name__ == '__main__':
     passes = scan_file("main.rs")
 
@@ -113,4 +121,6 @@ if __name__ == '__main__':
         build_pass(passy.pass_name, passy.version)
 
     build_mod(f'{BUILD_DIR}mod.rs', passes)
+
+    print(f'{can_compile("main.rs")}')
 
