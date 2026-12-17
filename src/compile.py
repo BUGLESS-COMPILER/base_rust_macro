@@ -38,7 +38,7 @@ def _get_directory_build(pass_name: str, version: int) -> str:
 ORDER_FILE_NAME = "order.txt"
 def _get_ordered_passes(pass_name: str) -> list[str]:
     with open(f'{_get_directory_pass(pass_name)}{ORDER_FILE_NAME}') as order_of_passes:
-        return order_of_passes.read().split('\n')
+        return [value for value in order_of_passes.read().split('\n') if len(value) > 0]
 
 # Generate a pass
 def build_pass(pass_name: str, version: int, order_count: int):
@@ -56,6 +56,9 @@ class BuildPass:
 
     def __str__(self) -> str:
         return f'{self.pass_name}->{self.version}'
+
+    def get_len_order_count(self) -> int:
+        return len(_get_ordered_passes(self.pass_name))
 
 def canBuildPass(data: str) -> bool:
     return BUILD_RUST_PASS in data
@@ -94,12 +97,12 @@ def _drop_file_extension(file_name: str) -> str:
     return output
 
 # Generate the mod file for everything to import
-def build_mod(dst: str, build_passes: list[BuildPass], order_count: int):
+def build_mod(dst: str, build_passes: list[BuildPass], version: int):
 
     # Get the passes so we know what to import
     option_functions: list[str] = []
     for build_pass in build_passes:
-        option_functions.extend(ls(_get_directory_build(build_pass.pass_name, order_count)))
+        option_functions.extend(ls(_get_directory_build(build_pass.pass_name, version)))
 
         option_functions = [_drop_file_extension(value) for value in option_functions]
 
@@ -122,13 +125,31 @@ def can_compile(rust_file_with_extension: str) -> bool:
     except:
         return False
 
-if __name__ == '__main__':
-    passes = scan_file("main.rs")
+# This is the loop to run optimizations
+def optimize(file_name: str):
 
+    # Grab the passes that are signaled in the file
+    # TODO: Add in display for the retrieved display
+    passes = scan_file(file_name)
+
+    # TODO: Add a setup for the best in the init
+
+    # TODO: Add this to be a recursive structure instead
     for passy in passes:
-        build_pass(passy.pass_name, passy.version, 0)
 
-    build_mod(f'{BUILD_DIR}mod.rs', passes, 0)
+        for order_count in range(passy.get_len_order_count()):
+
+            build_pass(passy.pass_name, passy.version, order_count)
+
+            # If we can compile then quit searching
+            if can_compile(file_name):
+                break
+
+        # NOTE: Add this back in if we decide to refactor
+        # build_mod(f'{BUILD_DIR}mod.rs', passes, order_count)
 
     print(f'{can_compile("main.rs")}')
+
+if __name__ == '__main__':
+    optimize("main.rs")
 
