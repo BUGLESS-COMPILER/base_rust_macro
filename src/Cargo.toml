@@ -1,0 +1,11 @@
+[package]
+name = "src"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+vstd = "0.0.0-2026-12-13-1030"
+
+[[bin]]
+name = "src"
+path = "main.rs"
