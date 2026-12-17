@@ -1,6 +1,6 @@
 use vstd::prelude::*;
 
-use crate::build::add0::add::add;
+use crate::build::add0::add::add; // BUILD_RUST_PASS add->0
 
 mod build;
 

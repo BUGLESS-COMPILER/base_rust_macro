@@ -24,5 +24,49 @@ def build_pass(pass_name: str, version: int):
     dst = f'{BUILD_DIR}{pass_name}{version}'
     copy_file(src, dst)
 
+BUILD_RUST_PASS = "BUILD_RUST_PASS"
+
+# Metadata for the build that needs to occur
+class BuildPass:
+    def __init__(self, pass_name: str, version: int) -> None:
+        self.pass_name = pass_name
+        self.version = version
+
+    def __str__(self) -> str:
+        return f'{self.pass_name}->{self.version}'
+
+def canBuildPass(data: str) -> bool:
+    return BUILD_RUST_PASS in data
+
+def buildBuildPass(data: str) -> BuildPass:
+    assert canBuildPass(data), f'Needs to have this string in line'
+
+    # Remove everything before BUILD_RUST_PASS
+    data = data[(data.index(BUILD_RUST_PASS) + len(BUILD_RUST_PASS)):]
+
+    # Drop whitespace
+    data = data.replace(" ", "")
+
+    arguements = data.split("->")
+    assert len(arguements) == 2, f'{arguements=} needs len 2'
+    pass_name, version = arguements
+
+    return BuildPass(pass_name, int(version))
+
+# Scan rust files to know what to build
+#   Returns a list of the builds
+def scan_file(file_path: str):
+    output: list[BuildPass] = []
+
+    with open(file_path) as data:
+        for line in data.read().split('\n'):
+            if canBuildPass(line):
+                output.append(buildBuildPass(line))
+
+    return output
+
 if __name__ == '__main__':
-    build_pass(ADD_PASS_FOLDER, 0)
+    passes = scan_file("main.rs")
+
+    for passy in passes:
+        build_pass(passy.pass_name, passy.version)
