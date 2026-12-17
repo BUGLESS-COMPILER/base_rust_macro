@@ -7,8 +7,7 @@ mod build;
 verus! {
 
 fn main() {
-    let x = add(0, 1);
-    println!("{}", x);
+    let x = add(1, 3);
 }
 
 } // verus!

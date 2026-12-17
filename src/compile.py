@@ -132,7 +132,12 @@ def optimize(file_name: str):
     # TODO: Add in display for the retrieved display
     passes = scan_file(file_name)
 
-    # TODO: Add a setup for the best in the init
+    # Initialize everything so it should compile
+    for passy in passes:
+        build_pass(passy.pass_name, passy.version, passy.get_len_order_count()-1)
+
+    # Make sure it compiles in the loosest case
+    assert can_compile(file_name), f'Should be able co compile when loosest'
 
     # TODO: Add this to be a recursive structure instead
     for passy in passes:
